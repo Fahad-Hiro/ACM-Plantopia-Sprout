@@ -1,0 +1,67 @@
+name: Build firmware and publish site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+env:
+  ESP32_INDEX: https://espressif.github.io/arduino-esp32/package_esp32_index.json
+  FQBN: esp32:esp32:esp32c3:CDCOnBoot=cdc
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: arduino/setup-arduino-cli@v2
+
+      - name: Install ESP32 core
+        run: |
+          arduino-cli core update-index --additional-urls "$ESP32_INDEX"
+          arduino-cli core install esp32:esp32 --additional-urls "$ESP32_INDEX"
+
+      - name: Compile the 4 patterns
+        run: |
+          pip install --quiet esptool
+          for s in spin sway pulse random; do
+            echo "::group::Compiling $s"
+            arduino-cli compile --fqbn "$FQBN" --output-dir "build/$s" "sketches/$s"
+            if [ -f "build/$s/$s.ino.merged.bin" ]; then
+              cp "build/$s/$s.ino.merged.bin" "site/$s.bin"
+            else
+              # Older cores don't make a merged file, so merge it ourselves
+              python -m esptool --chip esp32c3 merge_bin -o "site/$s.bin" \
+                0x0     "build/$s/$s.ino.bootloader.bin" \
+                0x8000  "build/$s/$s.ino.partitions.bin" \
+                0x10000 "build/$s/$s.ino.bin"
+            fi
+            ls -lh "site/$s.bin"
+            echo "::endgroup::"
+          done
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
