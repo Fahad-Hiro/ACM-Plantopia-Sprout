@@ -1,0 +1,16 @@
+{
+  "name": "Sprout Dance - Twirl",
+  "version": "1.0",
+  "new_install_prompt_erase": false,
+  "builds": [
+    {
+      "chipFamily": "ESP32-C3",
+      "parts": [
+        {
+          "path": "spin.bin",
+          "offset": 0
+        }
+      ]
+    }
+  ]
+}

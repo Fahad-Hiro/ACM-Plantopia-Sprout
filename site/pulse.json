@@ -1,0 +1,16 @@
+{
+  "name": "Sprout Dance - Dance & Rest",
+  "version": "1.0",
+  "new_install_prompt_erase": false,
+  "builds": [
+    {
+      "chipFamily": "ESP32-C3",
+      "parts": [
+        {
+          "path": "pulse.bin",
+          "offset": 0
+        }
+      ]
+    }
+  ]
+}
